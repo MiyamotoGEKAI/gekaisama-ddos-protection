@@ -1,0 +1,177 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Security Core Models
+model SecurityEvent {
+  id          String   @id @default(cuid())
+  type        String   // 'THREAT_DETECTED', 'VULNERABILITY_FOUND', 'SUSPICIOUS_ACTIVITY'
+  severity    String   // 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'
+  source      String   // IP, URL, FILE, NETWORK
+  target      String   // The target being analyzed
+  description String
+  details     String?  // JSON string for additional data
+  timestamp   DateTime @default(now())
+  resolved    Boolean  @default(false)
+  resolvedAt  DateTime?
+  resolvedBy  String?
+  
+  @@map("security_events")
+}
+
+model ThreatAnalysis {
+  id              String   @id @default(cuid())
+  ip              String?
+  url             String?
+  riskScore       Int      // 0-100
+  threatLevel     String   // 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'
+  category        String   // 'DDOS', 'MALWARE', 'PHISHING', 'VULNERABILITY', 'INTRUSION'
+  trafficData     String?  // JSON string
+  reputationData  String?  // JSON string
+  geographicData  String?  // JSON string
+  threatIndicators String? // JSON string
+  aiAssessment    String?
+  recommendations String?
+  timestamp       DateTime @default(now())
+  
+  @@map("threat_analyses")
+}
+
+model BlockedIp {
+  id            String   @id @default(cuid())
+  ip            String   @unique
+  reason        String
+  severity      String   // 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'
+  blockedAt     DateTime @default(now())
+  blockedBy     String   // 'AUTO', 'MANUAL'
+  expiresAt     DateTime?
+  isActive      Boolean  @default(true)
+  
+  @@map("blocked_ips")
+}
+
+model NetworkTraffic {
+  id            String   @id @default(cuid())
+  sourceIp      String
+  targetIp      String?
+  port          Int?
+  protocol      String
+  bytesSent     Int
+  bytesReceived Int
+  duration      Int      // in milliseconds
+  timestamp     DateTime @default(now())
+  threatLevel   String   @default("LOW")
+  isBlocked     Boolean  @default(false)
+  
+  @@map("network_traffic")
+  @@index([sourceIp])
+  @@index([timestamp])
+}
+
+model VulnerabilityScan {
+  id            String   @id @default(cuid())
+  target        String   // URL or IP
+  scanType      String   // 'WEB', 'NETWORK', 'PORT'
+  status        String   // 'PENDING', 'RUNNING', 'COMPLETED', 'FAILED'
+  vulnerabilities String // JSON string
+  securityHeaders String? // JSON string
+  sslInfo       String?  // JSON string
+  serverInfo    String?  // JSON string
+  aiInsights    String?
+  startedAt     DateTime @default(now())
+  completedAt   DateTime?
+  duration      Int?     // in seconds
+  
+  @@map("vulnerability_scans")
+  @@index([target])
+  @@index([status])
+}
+
+model FileScan {
+  id            String   @id @default(cuid())
+  filePath      String
+  fileName      String
+  fileSize      Int
+  fileType      String
+  scanStatus    String   // 'PENDING', 'RUNNING', 'COMPLETED', 'FAILED'
+  malwareDetected Boolean @default(false)
+  virusesFound  Int      @default(0)
+  threats       String   // JSON string
+  integrity     String   @default("UNKNOWN")
+  digitalSignature String?
+  aiRecommendations String?
+  scannedAt     DateTime @default(now())
+  
+  @@map("file_scans")
+  @@index([filePath])
+}
+
+model SecurityReport {
+  id            String   @id @default(cuid())
+  reportType    String   // 'THREAT_ANALYSIS', 'VULNERABILITY', 'NETWORK', 'COMPREHENSIVE'
+  title         String
+  content       String   // JSON string
+  format        String   // 'PDF', 'EXCEL', 'JSON'
+  generatedAt   DateTime @default(now())
+  downloadedAt  DateTime?
+  
+  @@map("security_reports")
+}
+
+model Notification {
+  id            String   @id @default(cuid())
+  type          String   // 'THREAT_ALERT', 'SYSTEM_STATUS', 'SCAN_COMPLETE'
+  title         String
+  message       String
+  severity      String   // 'INFO', 'WARNING', 'ERROR', 'CRITICAL'
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  
+  @@map("notifications")
+}
+
+model SystemMetrics {
+  id            String   @id @default(cuid())
+  cpuUsage      Float
+  memoryUsage   Float
+  diskUsage     Float
+  networkIn     Float
+  networkOut    Float
+  activeConnections Int
+  threatsBlocked Int
+  scansCompleted Int
+  timestamp     DateTime @default(now())
+  
+  @@map("system_metrics")
+  @@index([timestamp])
+}
+
+// Legacy models (can be removed if not needed)
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  title     String
+  content   String?
+  published Boolean  @default(false)
+  authorId  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
